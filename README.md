@@ -1,6 +1,6 @@
 # 🚀 3D Tunnel Rush PWA (Stereoscopic 3D Game)
 
-[![Version](https://img.shields.io/badge/version-v4.32.0-00f0ff.svg)](./manifest.json)
+[![Version](https://img.shields.io/badge/version-v4.33.0-00f0ff.svg)](./manifest.json)
 [![PWA Ready](https://img.shields.io/badge/PWA-100%25%20Offline-ec4899.svg)](./sw.js)
 [![WebGL](https://img.shields.io/badge/Three.js-WebGL%203D-a855f7.svg)](./js/renderer.js)
 [![License](https://img.shields.io/badge/license-MIT-green.svg)](./LICENSE)
@@ -99,7 +99,21 @@ An immersive, high-speed 3D stereoscopic tunnel rush Progressive Web App (PWA) b
 | **Pause Game** | `P` / `Escape` | `⏸️` Icon Button | `P` key / Menu button |
 | **Toggle View (Chase/Cockpit)** | `V` | `🎥` Icon Button | `🎥` Icon Button |
 | **Toggle Gyro** | - | `📱` Icon Button | - |
+| **Phone controller** | - | Tilt the paired phone (or drag in its circle); `OK` starts / resumes / plays again, `⏸ Pause`, `🎥 View` | - |
 | **Toggle Audio** | `M` | `🔊` Icon Button | - |
+
+---
+
+## 📲 Phone as controller (TV, Google TV + smart glasses)
+
+Run the game on a big screen (e.g. a TV browser feeding RayNeo glasses over HDMI) and steer by tilting your phone:
+1. In the game: **📲 Phone controller** (menu header or the pause panel). It shows a 6-digit code and the controller address (`…/controller.html`).
+2. On a phone on the **same Wi-Fi** (a phone hotspot works), open that address, type the code and tap **Connect**.
+3. Tilt the phone to steer (left/right/up/down), or drag in the circle. **OK** launches, resumes and plays again, **⏸ Pause** pauses, **🎥 View** switches Chase/Cockpit, and **🎯 Re-level** sets your current hold as level flight. The phone shows the level, score and lives.
+
+How it works (`js/link.js`, `js/pad.js`, ported from 3D Labyrinth): the two browsers can't find each other on a LAN by themselves, so they are introduced once through the free public **PeerJS signalling server** (`0.peerjs.com`), using the official **PeerJS client 1.5.5** (MIT), bundled unmodified as `js/lib/peerjs.min.js` with provenance and licence in `js/lib/peerjs.LICENSE.txt`. After pairing, a WebRTC data channel carries tilt (~30/s) and button presses **directly between the devices**. PeerJS's default TURN relays are overridden (STUN only), so game data never passes through a third party; Google's public STUN server only helps the devices find a route. Pairing is the only feature that needs internet; the game itself stays fully offline. Only whitelisted buttons are accepted, and if tilt messages stop for 0.5 s the ship stops steering.
+
+**Security note:** the 6-digit code (cryptographically random, 900,000 possibilities) is convenience pairing, not strong authentication. Someone who guessed an *active* code could steer your game while it is open, which is acceptable for a game. A newer phone replaces an older one, and **Disconnect** on the screen closes the code.
 
 ---
 
@@ -126,6 +140,7 @@ Open your browser at `http://localhost:8085`.
 ```
 3DTunnelRush/
 ├── index.html            # Main HTML5 App Entry & Controls Drawer
+├── controller.html       # Phone controller page (pairs with the game by code)
 ├── manifest.json         # PWA Manifest Configuration
 ├── sw.js                 # PWA Service Worker (Offline Cache)
 ├── css/
@@ -139,8 +154,12 @@ Open your browser at `http://localhost:8085`.
 │   ├── controls.js       # Input Handler (Keyboard, Touch, Gyroscope)
 │   ├── audio.js          # Web Audio Synthesizer
 │   ├── ui.js             # UI Manager & Persistent Settings
+│   ├── link.js           # Phone controller link (PeerJS pairing + WebRTC data channel)
+│   ├── pad.js            # Phone controller page logic (tilt reader, buttons)
 │   └── lib/
-│       └── three.min.js  # Local Self-Contained Three.js Dependency
+│       ├── three.min.js  # Local Self-Contained Three.js Dependency
+│       ├── peerjs.min.js # PeerJS 1.5.5 client (MIT), phone pairing only
+│       └── peerjs.LICENSE.txt
 └── assets/
     └── favicon.svg       # App Vector Favicon & Icon
 ```

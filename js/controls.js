@@ -1,6 +1,6 @@
 /* ==========================================================================
    3D TUNNEL RUSH - 4-WAY INPUT & CONTROLS HANDLER (KEYBOARD, TOUCH, GYRO)
-   Version: v4.32.0
+   Version: v4.33.0
    ========================================================================== */
 
 export class ControlsHandler {
@@ -29,6 +29,11 @@ export class ControlsHandler {
     this.smoothedPitch = 0;
 
     this.handleOrientation = this.handleOrientation.bind(this);
+
+    // Phone controller (controller.html) over the WebRTC data channel: proportional tilt in [-1, 1]
+    this.remoteTilt = { x: 0, y: 0 };
+    this.remoteAt = 0;
+    this.remoteDriving = false;
 
     this.onPauseToggle = null;
     this.initKeyboardListeners();
@@ -467,6 +472,32 @@ export class ControlsHandler {
     this.keys.down = vrDown;
 
     return vrActionPressed;
+  }
+
+  /** Tilt received from the phone controller, already calibrated and shaped on the phone. */
+  setRemoteTilt(x, y) {
+    if (!Number.isFinite(x) || !Number.isFinite(y)) return;
+    this.remoteTilt.x = Math.max(-1, Math.min(1, x));
+    this.remoteTilt.y = Math.max(-1, Math.min(1, y));
+    this.remoteAt = performance.now();
+  }
+
+  /**
+   * Called every frame: while the phone streams (~30/s) its tilt drives the 4-way keys.
+   * 0.25 of full tilt ~ 6 degrees, close to this game's own gyro deadzone (4.5-5 degrees).
+   * If messages stop for 0.5 s (phone asleep, Wi-Fi drop) the ship stops steering.
+   */
+  applyRemote() {
+    const live = performance.now() - this.remoteAt < 500;
+    if (live) {
+      const d = 0.25, { x, y } = this.remoteTilt;
+      this.keys.left = x < -d; this.keys.right = x > d;
+      this.keys.up = y > d; this.keys.down = y < -d;   // top edge away = fly up, as with the gyro
+      this.remoteDriving = true;
+    } else if (this.remoteDriving) {
+      this.reset();
+      this.remoteDriving = false;
+    }
   }
 
   reset() {

@@ -1,6 +1,6 @@
 /* ==========================================================================
    3D TUNNEL RUSH - MAIN APPLICATION ENTRY POINT
-   Version: v4.32.0
+   Version: v4.33.0
    ========================================================================== */
 
 import { StereoRenderEngine } from './renderer.js';
@@ -10,10 +10,14 @@ import { ControlsHandler } from './controls.js';
 import { soundEngine } from './audio.js';
 import { UIManager } from './ui.js';
 import { HUD3DEngine } from './hud3d.js';
+import { TVLink } from './link.js';
+
+// Buttons the phone controller may press (anything else on the data channel is ignored)
+const REMOTE_ACTIONS = new Set(['confirm', 'pause', 'view']);
 
 class GameApp {
   constructor() {
-    this.version = '4.32.0';
+    this.version = '4.33.0';
     console.log(`[3D Tunnel Rush v${this.version}] Initializing main application...`);
 
     this.state = 'MENU'; // 'MENU', 'WARMUP', 'PLAYING', 'PAUSED', 'GAMEOVER'
@@ -328,6 +332,9 @@ class GameApp {
     if (this.controls && typeof this.controls.pollWebXRControllers === 'function') {
       this.controls.pollWebXRControllers(this.renderer);
     }
+    // Phone controller: its tilt steers while it streams; tell the phone what the game is doing
+    this.controls.applyRemote();
+    this.sendLinkState(timestamp || performance.now());
 
     if (this.state === 'PLAYING' || this.state === 'WARMUP') {
       // Update Player & Controls
@@ -398,6 +405,61 @@ class GameApp {
 
     // Render Scene with active Stereoscopic mode (2D, Parallel, Cross, Anaglyph, HSBS, or WebXR)
     this.renderer.render(this.scene);
+  }
+
+  /* ------------------------------ Phone controller ------------------------------ */
+  /** Show a pairing code; a phone opening controller.html and entering it becomes the controller. */
+  async startPhoneLink() {
+    if (this.link) { this.ui.showLinkPanel(this.link.code, this.link.connected ? 'connected' : 'waiting'); return; }
+    this.ui.showLinkPanel(null, 'starting');
+    this.link = new TVLink({
+      onMessage: m => this.onRemoteMessage(m),
+      onStatus: s => {
+        this.ui.setLinkStatus(s);
+        if (s === 'connected') this.audio.playCollectSound();
+        if (s === 'lost') this.controls.remoteAt = 0; // stop steering at once
+      }
+    });
+    try {
+      const code = await this.link.start();
+      this.ui.showLinkPanel(code, 'waiting');
+    } catch (err) {
+      this.link = null;
+      this.ui.setLinkStatus('error:' + err.message);
+    }
+  }
+
+  stopPhoneLink() {
+    if (this.link) this.link.stop();
+    this.link = null;
+    this.controls.remoteAt = 0;
+    this.ui.setLinkStatus('off');
+  }
+
+  onRemoteMessage(m) {
+    if (!m || typeof m !== 'object') return;
+    if (m.t === 'tilt') this.controls.setRemoteTilt(+m.x, +m.y);
+    else if (m.t === 'btn' && REMOTE_ACTIONS.has(m.b)) { this.audio.ensureContext(); this.handleRemoteButton(m.b); }
+  }
+
+  /** OK works like the VR trigger: start from the menu, play again after game over, resume when paused. */
+  handleRemoteButton(b) {
+    if (b === 'confirm') {
+      if (this.state === 'MENU') this.startGame();
+      else if (this.state === 'GAMEOVER') this.restartGame();
+      else if (this.state === 'PAUSED') this.togglePause();
+    } else if (b === 'pause') {
+      if (this.state === 'PLAYING' || this.state === 'WARMUP' || this.state === 'PAUSED') this.togglePause();
+    } else if (b === 'view') {
+      this.ui.updateViewModeUI(this.toggleViewMode());
+    }
+  }
+
+  /** ~4x/s: tell the phone what the game is doing, so its screen can show it. */
+  sendLinkState(now) {
+    if (!this.link || !this.link.connected || now - (this.linkSentAt || 0) < 250) return;
+    this.linkSentAt = now;
+    this.link.send({ t: 'state', s: this.state, lv: this.player.level, score: this.player.score, lives: this.player.lives });
   }
 
   showUpdatePrompt(waitingWorker) {

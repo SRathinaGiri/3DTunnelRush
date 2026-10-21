@@ -1,0 +1,45 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+  <meta name="theme-color" content="#020617">
+  <title>Tunnel Rush Controller</title>
+  <link rel="icon" type="image/svg+xml" href="./assets/favicon.svg">
+  <link rel="stylesheet" href="./css/styles.css?v=4.33.0">
+  <!-- PeerJS 1.5.5 (MIT, bundled locally): pairing with the game. See js/lib/peerjs.LICENSE.txt -->
+  <script src="./js/lib/peerjs.min.js?v=1.5.5"></script>
+</head>
+<body class="pad-body">
+  <main class="pad-page">
+    <header class="app-header">
+      <div class="brand-title"><span>📲 Tunnel Rush controller</span></div>
+    </header>
+
+    <section class="pad-card" id="pairCard">
+      <p class="pad-muted">Open <strong>📲 Phone controller</strong> in the game on your TV or glasses screen, then enter the 6-digit code it shows. This phone must be on the same Wi-Fi.</p>
+      <input id="codeInput" class="code-input" inputmode="numeric" pattern="[0-9]*" maxlength="6" autocomplete="off" aria-label="Pairing code" placeholder="000000">
+      <button class="action-btn" id="connectBtn">Connect</button>
+      <p class="link-status" id="padStatus" role="status"></p>
+    </section>
+
+    <section class="pad-card hidden" id="padCard">
+      <div class="pad-tv" id="tvStatus" role="status">Connected</div>
+      <div class="tilt-zone" id="tiltZone" aria-label="Steering pad: tilt the phone or drag here">
+        <div class="tilt-cross"></div>
+        <div class="tilt-dot" id="tiltDot"></div>
+      </div>
+      <p class="pad-hint" id="gyroHint">Tilt the phone to steer the ship (or drag in the circle)</p>
+      <p class="pad-hint" id="panelHint"></p>
+      <div class="pad-grid">
+        <button class="pad-btn primary" id="bOk">OK</button>
+        <button class="pad-btn" id="bPause">⏸ Pause</button>
+        <button class="pad-btn" id="bView">🎥 View</button>
+        <button class="pad-btn" id="bLevel">🎯 Re-level</button>
+      </div>
+      <button class="pad-link-btn" id="disconnectBtn">Disconnect</button>
+    </section>
+  </main>
+  <script type="module" src="./js/pad.js?v=4.33.0"></script>
+</body>
+</html>

@@ -1,10 +1,11 @@
 // Service Worker for 3D Tunnel Rush PWA
-const CACHE_VERSION = 'tunnel-rush-v4.32.0';
+const CACHE_VERSION = 'tunnel-rush-v4.33.0';
 const ASSETS_TO_CACHE = [
   './',
   './index.html',
   './css/styles.css',
   './js/lib/three.min.js',
+  './js/lib/peerjs.min.js',
   './js/app.js',
   './js/renderer.js',
   './js/tunnel.js',
@@ -13,6 +14,9 @@ const ASSETS_TO_CACHE = [
   './js/audio.js',
   './js/ui.js',
   './js/hud3d.js',
+  './js/link.js',
+  './js/pad.js',
+  './controller.html',
   './manifest.json',
   './assets/favicon.svg'
 ];

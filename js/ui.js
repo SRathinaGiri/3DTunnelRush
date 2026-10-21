@@ -1,6 +1,6 @@
 /* ==========================================================================
    3D TUNNEL RUSH - USER INTERFACE & STATE MANAGER
-   Version: v4.32.0
+   Version: v4.33.0
    ========================================================================== */
 
 export class UIManager {
@@ -57,6 +57,12 @@ export class UIManager {
     this.bindAction('resumeBtn', () => this.app.togglePause());
     this.bindAction('pauseSettingsBtn', () => this.app.stopGame());
     this.bindAction('resetHighScoreBtn', () => this.resetHighScore());
+
+    // Phone controller pairing (menu header + pause panel)
+    this.bindAction('phonePadBtn', () => this.app.startPhoneLink());
+    this.bindAction('pausePhoneBtn', () => this.app.startPhoneLink());
+    this.bindAction('linkDoneBtn', () => document.getElementById('linkPanel').classList.add('hidden'));
+    this.bindAction('linkStopBtn', () => { this.app.stopPhoneLink(); document.getElementById('linkPanel').classList.add('hidden'); });
 
     // Sound Mute Toggle (Shared across Menu & Game overlay)
     const toggleAudio = (e) => {
@@ -341,6 +347,34 @@ export class UIManager {
     if (multElR) multElR.textContent = multStr;
     if (livesElR) livesElR.textContent = livesStr;
     if (levelElR) levelElR.textContent = levelStr;
+  }
+
+  /* ---------- Phone controller pairing panel (ported from 3D Labyrinth) ---------- */
+  showLinkPanel(code, status) {
+    const url = new URL('controller.html', location.href);
+    url.search = ''; url.hash = '';
+    document.getElementById('linkUrl').textContent = url.href;
+    document.getElementById('linkCode').textContent = code || '······';
+    document.getElementById('linkPanel').classList.remove('hidden');
+    this.setLinkStatus(status);
+  }
+
+  setLinkStatus(s) {
+    const el = document.getElementById('linkStatus');
+    const text = {
+      starting: '⏳ Getting a code…', waiting: '⏳ Waiting for the phone…', connected: '✅ Phone connected: tilt it to steer',
+      phone: '📲 Phone found · connecting directly over Wi-Fi…',
+      failed: '⚠ The phone found this screen but could not connect directly. Same Wi-Fi? Guest networks often block devices talking to each other.',
+      lost: '⚠ Phone disconnected: enter the code again on the phone', off: ''
+    }[s] ?? (s.startsWith('error:') ? `⚠ ${s.slice(6)}` : '');
+    if (el) el.textContent = text;
+    for (const id of ['phonePadBtn', 'pausePhoneBtn']) {
+      const btn = document.getElementById(id);
+      if (!btn) continue;
+      btn.classList.toggle('active', s === 'connected');
+      btn.textContent = s === 'connected' ? '📲 Phone: connected' : '📲 Phone controller';
+    }
+    if (s === 'connected') setTimeout(() => { if (this.app.link && this.app.link.connected) document.getElementById('linkPanel').classList.add('hidden'); }, 1500);
   }
 
   updateViewModeUI(mode) {

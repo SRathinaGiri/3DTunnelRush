@@ -923,3 +923,47 @@ input[type="range"]::-webkit-slider-thumb {
 }
 
 
+
+/* ==========================================================================
+   PHONE CONTROLLER (v4.33.0): pairing panel on the game screen + controller.html
+   Ported from 3D Labyrinth.
+   ========================================================================== */
+.link-url { font-family: ui-monospace, monospace; color: var(--cyan-glow); word-break: break-all; text-align: center; font-size: 1rem; margin-bottom: 10px; }
+.link-code { font-size: clamp(2.6rem, 12vw, 4rem); font-weight: 900; letter-spacing: 0.35em; color: var(--amber-glow); text-align: center; padding-left: 0.35em; }
+.link-status { min-height: 1.4em; text-align: center; font-weight: 700; color: var(--text-main); margin: 8px 0; }
+.link-btn-row { display: flex; gap: 10px; justify-content: center; margin-top: 12px; }
+.link-btn-row .action-btn { flex: 1; padding: 10px 16px; font-size: 1rem; }
+.link-btn-row .action-btn.ghost { background: rgba(255,255,255,0.12); color: var(--text-main); border: 1px solid rgba(255,255,255,0.25); }
+
+.pad-body { justify-content: flex-start; touch-action: none; }
+.pad-page { width: 100%; max-width: 520px; margin: 0 auto; padding: 12px; display: flex; flex-direction: column; gap: 12px; }
+.pad-card {
+  display: flex; flex-direction: column; align-items: center; gap: 12px; text-align: center; padding: 18px;
+  background: var(--bg-card); border: 1px solid var(--bg-card-border); border-radius: 20px;
+}
+.pad-muted { color: var(--text-muted); font-size: 0.95rem; line-height: 1.5; }
+.pad-hint { color: var(--text-muted); font-size: 0.82rem; line-height: 1.6; min-height: 1.3em; }
+.code-input {
+  width: 100%; max-width: 300px; font-size: 2.2rem; font-weight: 800; letter-spacing: 0.25em; text-align: center; padding: 10px 0 10px 0.25em;
+  background: rgba(0,0,0,0.4); color: var(--amber-glow); border: 2px solid var(--bg-card-border); border-radius: 14px; user-select: text; -webkit-user-select: text;
+}
+.code-input:focus { outline: none; border-color: var(--cyan-glow); }
+.pad-tv { font-weight: 700; color: #34d399; }
+.tilt-zone {
+  position: relative; width: min(78vw, 300px); aspect-ratio: 1; border-radius: 50%; touch-action: none;
+  border: 2px solid rgba(0,240,255,0.5); background: radial-gradient(circle, rgba(0,240,255,0.10), rgba(2,6,23,0.6));
+}
+.tilt-cross { position: absolute; inset: 50% 0 auto 0; height: 1px; background: rgba(0,240,255,0.25); }
+.tilt-cross::after { content: ''; position: absolute; left: 50%; top: calc(-1 * min(39vw, 150px)); width: 1px; height: min(78vw, 300px); background: rgba(0,240,255,0.25); }
+.tilt-dot {
+  position: absolute; left: 50%; top: 50%; width: 22%; aspect-ratio: 1; border-radius: 50%; transform: translate(-50%, -50%);
+  background: radial-gradient(circle at 35% 35%, #fff4c2, var(--amber-glow)); box-shadow: 0 0 18px rgba(245,158,11,0.7);
+}
+.pad-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 10px; width: 100%; }
+.pad-btn {
+  min-height: 64px; font-size: 1.15rem; font-weight: 800; color: var(--text-main); cursor: pointer; touch-action: manipulation;
+  background: rgba(255,255,255,0.08); border: 1px solid rgba(255,255,255,0.2); border-radius: 14px;
+}
+.pad-btn:active { background: rgba(0,240,255,0.25); }
+.pad-btn.primary { background: linear-gradient(135deg, var(--cyan-glow), #00a8ff); color: #020617; border: none; }
+.pad-link-btn { background: none; border: none; color: var(--text-muted); text-decoration: underline; cursor: pointer; font-size: 0.85rem; }
