@@ -925,7 +925,7 @@ input[type="range"]::-webkit-slider-thumb {
 
 
 /* ==========================================================================
-   PHONE CONTROLLER (v4.33.0): pairing panel on the game screen + controller.html
+   PHONE CONTROLLER (v4.33.1): pairing panel on the game screen + controller.html
    Ported from 3D Labyrinth.
    ========================================================================== */
 .link-url { font-family: ui-monospace, monospace; color: var(--cyan-glow); word-break: break-all; text-align: center; font-size: 1rem; margin-bottom: 10px; }

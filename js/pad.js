@@ -1,6 +1,6 @@
 /* ==========================================================================
    3D TUNNEL RUSH - PHONE CONTROLLER PAGE (controller.html)
-   Version: v4.33.0
+   Version: v4.33.1
    Ported from 3D Labyrinth. Reads the phone's tilt (gyro, or a drag in the
    circle) and streams it to the game on the TV / glasses screen through
    link.js, ~30 times a second. The game turns it into 4-way flight.

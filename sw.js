@@ -1,5 +1,6 @@
 // Service Worker for 3D Tunnel Rush PWA
-const CACHE_VERSION = 'tunnel-rush-v4.33.0';
+const CACHE_PREFIX = 'tunnel-rush-';
+const CACHE_VERSION = 'tunnel-rush-v4.33.1';
 const ASSETS_TO_CACHE = [
   './',
   './index.html',
@@ -39,7 +40,9 @@ self.addEventListener('activate', (event) => {
     caches.keys().then((cacheNames) => {
       return Promise.all(
         cacheNames.map((cache) => {
-          if (cache !== CACHE_VERSION) {
+          // Only our own old caches: other games on the same origin (e.g. srathinagiri.github.io/3DLabyrinth)
+          // keep their offline copies.
+          if (cache.startsWith(CACHE_PREFIX) && cache !== CACHE_VERSION) {
             console.log(`[SW ${CACHE_VERSION}] Purging old cache: ${cache}`);
             return caches.delete(cache);
           }

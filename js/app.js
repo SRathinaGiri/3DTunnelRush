@@ -1,6 +1,6 @@
 /* ==========================================================================
    3D TUNNEL RUSH - MAIN APPLICATION ENTRY POINT
-   Version: v4.33.0
+   Version: v4.33.1
    ========================================================================== */
 
 import { StereoRenderEngine } from './renderer.js';
@@ -17,7 +17,7 @@ const REMOTE_ACTIONS = new Set(['confirm', 'pause', 'view']);
 
 class GameApp {
   constructor() {
-    this.version = '4.33.0';
+    this.version = '4.33.1';
     console.log(`[3D Tunnel Rush v${this.version}] Initializing main application...`);
 
     this.state = 'MENU'; // 'MENU', 'WARMUP', 'PLAYING', 'PAUSED', 'GAMEOVER'

@@ -1,6 +1,6 @@
 /* ==========================================================================
    3D TUNNEL RUSH - STEREOSCOPIC 3D RENDER ENGINE (STEREO.JS ARCHITECTURE)
-   Version: v4.33.0
+   Version: v4.33.1
    ========================================================================== */
 
 export class StereoRenderEngine {
