@@ -1,0 +1,11 @@
+{
+  "appId": "com.srathinagiri.tunnelrush",
+  "appName": "3D Tunnel Rush",
+  "webDir": "www",
+  "backgroundColor": "#020617",
+  "android": {
+    "allowMixedContent": false,
+    "captureInput": true,
+    "webContentsDebuggingEnabled": false
+  }
+}

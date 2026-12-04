@@ -1,0 +1,23 @@
+{
+  "name": "3d-tunnel-rush",
+  "private": true,
+  "webSkip": [
+    "assets/3DTunnel01.jpg",
+    "assets/3DTunnel02.jpg",
+    "assets/3DTunnel03.jpg",
+    "assets/3DTunnel04.jpg",
+    "assets/3DTunnel05.jpg"
+  ],
+  "scripts": {
+    "build:web": "node scripts/build-web.mjs",
+    "sync": "npm run build:web && npx cap sync android",
+    "test": "node -e \"console.log('no automated tests')\""
+  },
+  "dependencies": {
+    "@capacitor/android": "^8.6.0",
+    "@capacitor/core": "^8.6.0"
+  },
+  "devDependencies": {
+    "@capacitor/cli": "^8.6.0"
+  }
+}

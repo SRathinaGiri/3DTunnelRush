@@ -1,0 +1,149 @@
+name: Android APK
+
+on:
+  push:
+    branches: [main]
+    paths-ignore: ['**.md', 'docs/**', 'tools/**', '.github/workflows/pages.yml']
+  workflow_dispatch:
+
+permissions:
+  contents: write   # to publish the APK as a GitHub release
+
+concurrency:
+  group: android-apk-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build:
+    # ubuntu-24.04 ships the Android SDK (ANDROID_HOME)
+    runs-on: ubuntu-24.04
+    env:
+      KEYSTORE_B64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+      KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+      KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS || 'srgcalendar' }}
+      APP_TITLE: "3D Tunnel Rush"
+      FILE_BASE: "3DTunnelRush"
+    steps:
+      - name: Check for the signing key
+        run: |
+          if [ -n "$KEYSTORE_B64" ] && [ -n "$KEYSTORE_PASSWORD" ]; then echo "SIGNED=true" >> "$GITHUB_ENV"; else
+            echo "SIGNED=false" >> "$GITHUB_ENV"
+            echo "::warning::No signing key yet, so this run only checks that the app builds (a debug APK, kept as a workflow artifact; nothing is released). Add the repository secrets ANDROID_KEYSTORE_BASE64 and ANDROID_KEYSTORE_PASSWORD (Settings → Secrets and variables → Actions), and ANDROID_KEY_ALIAS if the alias is not 'srgcalendar'."
+          fi
+
+      - uses: actions/checkout@v5
+
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 22
+          cache: npm
+
+      - uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: 21
+          cache: gradle
+
+      - name: Install
+        run: npm ci
+
+      - name: Test
+        run: npm test
+
+      - name: Copy web app into the Android project
+        run: npm run build:web && npx cap sync android
+
+      - name: Read version
+        run: |
+          VERSION=$(node -p "require('./manifest.json').version")
+          test -n "$VERSION"
+          echo "APP_VERSION=$VERSION" >> "$GITHUB_ENV"
+          echo "VERSION_CODE=$((100 + GITHUB_RUN_NUMBER))" >> "$GITHUB_ENV"
+
+      - name: Check that the app builds (no signing key yet)
+        if: env.SIGNED != 'true'
+        working-directory: android
+        run: |
+          chmod +x gradlew
+          mkdir -p ~/.gradle/init.d
+          printf '%s\n' "def mirror = 'https://maven-central.storage-download.googleapis.com/maven2/'" "allprojects { buildscript { repositories { maven { url mirror } } }; repositories { maven { url mirror } } }" > ~/.gradle/init.d/central-mirror.gradle
+          ./gradlew --no-daemon assembleDebug -PappVersionCode="$VERSION_CODE" -PappVersionName="$APP_VERSION"
+
+      - uses: actions/upload-artifact@v4
+        if: env.SIGNED != 'true'
+        with:
+          name: debug-apk-for-testing-only
+          path: android/app/build/outputs/apk/debug/app-debug.apk
+
+      - name: Build signed APK and App Bundle (.aab for Google Play)
+        if: env.SIGNED == 'true'
+        working-directory: android
+        run: |
+          echo "$KEYSTORE_B64" | base64 -d > "$RUNNER_TEMP/release.keystore"
+          export ANDROID_KEYSTORE_PATH="$RUNNER_TEMP/release.keystore"
+          export ANDROID_KEYSTORE_PASSWORD="$KEYSTORE_PASSWORD"
+          export ANDROID_KEY_ALIAS="$KEY_ALIAS"
+          export ANDROID_KEY_PASSWORD="${{ secrets.ANDROID_KEY_PASSWORD || secrets.ANDROID_KEYSTORE_PASSWORD }}"
+          chmod +x gradlew
+          # Maven Central throttles GitHub runners ("429 Too Many Requests"), so look in
+          # Google's mirror of Maven Central first; mavenCentral() stays as the fallback.
+          mkdir -p ~/.gradle/init.d
+          cat > ~/.gradle/init.d/central-mirror.gradle <<'EOT'
+          def mirror = 'https://maven-central.storage-download.googleapis.com/maven2/'
+          allprojects {
+              buildscript { repositories { maven { url mirror } } }
+              repositories { maven { url mirror } }
+          }
+          EOT
+          ./gradlew --no-daemon assembleRelease bundleRelease -PappVersionCode="$VERSION_CODE" -PappVersionName="$APP_VERSION" \
+            || { echo "Build failed, retrying in 60 s..."; sleep 60; ./gradlew --no-daemon assembleRelease bundleRelease -PappVersionCode="$VERSION_CODE" -PappVersionName="$APP_VERSION"; }
+          rm -f "$RUNNER_TEMP/release.keystore"
+
+      - name: Verify signature
+        if: env.SIGNED == 'true'
+        run: |
+          APK=android/app/build/outputs/apk/release/app-release.apk
+          APKSIGNER=$(ls "$ANDROID_HOME"/build-tools/*/apksigner | sort -V | tail -1)
+          "$APKSIGNER" verify --print-certs "$APK" | tee signature.txt
+          grep -q "SHA-256 digest" signature.txt
+          OUT="${FILE_BASE}-v${APP_VERSION}-build${VERSION_CODE}.apk"
+          cp "$APK" "$OUT"
+          echo "APK_FILE=$OUT" >> "$GITHUB_ENV"
+          AAB=android/app/build/outputs/bundle/release/app-release.aab
+          jarsigner -verify -certs "$AAB" | tee aab-signature.txt
+          grep -q "jar verified" aab-signature.txt
+          AAB_OUT="${FILE_BASE}-v${APP_VERSION}-build${VERSION_CODE}.aab"
+          cp "$AAB" "$AAB_OUT"
+          echo "AAB_FILE=$AAB_OUT" >> "$GITHUB_ENV"
+
+      - uses: actions/upload-artifact@v4
+        if: env.SIGNED == 'true'
+        with:
+          name: ${{ env.APK_FILE }}
+          path: |
+            ${{ env.APK_FILE }}
+            ${{ env.AAB_FILE }}
+
+      - name: Publish release (download the APK from the Releases page on your phone)
+        if: env.SIGNED == 'true'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release create "android-v${APP_VERSION}-build${VERSION_CODE}" "$APK_FILE" "$AAB_FILE" \
+            --target "$GITHUB_SHA" --latest \
+            --title "${APP_TITLE} ${APP_VERSION} (Android build ${VERSION_CODE})" \
+            --notes "Built from ${GITHUB_REF_NAME} @ ${GITHUB_SHA::7}. Phone: install the .apk (over the previous build; progress is kept). Google Play: upload the .aab (versionCode ${VERSION_CODE})."
+
+      - name: Keep only the newest android release
+        if: env.SIGNED == 'true'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          KEEP="android-v${APP_VERSION}-build${VERSION_CODE}"
+          gh release list --limit 200 --json tagName \
+            --jq '.[] | select(.tagName | startswith("android-")) | .tagName' |
+          while read -r tag; do
+            [ "$tag" = "$KEEP" ] && continue
+            echo "Deleting old release $tag"
+            gh release delete "$tag" --cleanup-tag --yes
+          done

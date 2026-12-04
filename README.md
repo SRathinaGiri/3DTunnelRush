@@ -71,6 +71,12 @@ Once installed it works fully offline. No account, no ads, no tracking.
 
 ---
 
+## 📱 Android app
+
+Download the `.apk` from the [latest release](https://github.com/SRathinaGiri/3DTunnelRush/releases/latest) and open it on your phone (allow installing from your browser when asked). Later APKs install over it and keep your progress.
+
+<sub>For developers: `npm run sync` copies the game into the Capacitor project in `android/`. Every push to `main` runs `.github/workflows/android-apk.yml`, which builds a signed APK and an `.aab` for Google Play and publishes them as a release; it needs the repository secrets `ANDROID_KEYSTORE_BASE64`, `ANDROID_KEYSTORE_PASSWORD` and, if needed, `ANDROID_KEY_ALIAS`. Without them it only checks that the app builds.</sub>
+
 ## 🛠 For developers
 
 <details>

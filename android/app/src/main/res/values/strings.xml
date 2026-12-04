@@ -1,0 +1,7 @@
+<?xml version='1.0' encoding='utf-8'?>
+<resources>
+    <string name="app_name">3D Tunnel Rush</string>
+    <string name="title_activity_main">3D Tunnel Rush</string>
+    <string name="package_name">com.srathinagiri.tunnelrush</string>
+    <string name="custom_url_scheme">com.srathinagiri.tunnelrush</string>
+</resources>
